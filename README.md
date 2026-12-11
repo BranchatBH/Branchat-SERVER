@@ -10,6 +10,21 @@ Branchat은 긴 AI 대화의 특정 지점에서 새 대화를 시작하고, 여
 
 Google OAuth로 로그인하고 JWT로 API를 인증합니다. Redis는 리프레시 토큰과 로그아웃한 토큰을 관리합니다.
 
+```mermaid
+flowchart LR
+    A["Chrome 확장"] --> B["Spring Boot API"]
+    B --> C["PostgreSQL · 채팅과 폴더"]
+    B --> D["Redis · 토큰"]
+    B --> E["Groq · 대화 요약"]
+```
+
+| API | 동작 |
+| --- | --- |
+| `POST /api/v1/nodes/chat` | 채팅을 생성합니다. 분기 요청에는 원본 채팅 ID와 분기 위치를 전달합니다. |
+| `POST /api/v1/nodes/folder` | 대화 목록을 정리할 폴더를 생성합니다. |
+| `POST /api/v1/auth/login/google` | Google OAuth 인증 후 서비스 토큰을 발급합니다. |
+| `POST /api/v1/auth/refresh` · `POST /api/v1/auth/logout` | 세션을 갱신하거나 종료합니다. |
+
 ## 로컬 실행
 
 Java 17, PostgreSQL, Redis가 필요합니다. `local` 프로필은 Redis의 `localhost:6379`에 연결합니다. 환경 변수 또는 저장소 루트의 로컬 `.env` 파일에 아래 설정을 지정합니다.
@@ -37,4 +52,13 @@ SPRING_PROFILES_ACTIVE=local bash gradlew bootRun
 | [`domain/auth`](src/main/java/com/b/h/Branchat/domain/auth) | 로그인, 토큰 갱신, 로그아웃 |
 | [`infra/client`](src/main/java/com/b/h/Branchat/infra/client) | Google OAuth 및 Groq 연동 |
 
-[Chrome 확장 저장소](https://github.com/BranchatBH/Branchat)
+## 빌드와 배포 구성
+
+```sh
+bash gradlew test
+bash gradlew bootJar
+```
+
+[Dockerfile](Dockerfile)은 실행 이미지를 만들고 [GitHub Actions](.github/workflows/ci-cd.yml)는 이미지를 빌드합니다. 운영 배포는 `main`에 푸시될 때 CodeDeploy로 실행됩니다.
+
+[Chrome 확장 저장소](https://github.com/BranchatBH/Branchat) · [OAuth 콜백 웹](https://github.com/BranchatBH/Branchat-web)
